@@ -182,7 +182,11 @@ export default async function handler(req, res) {
     if (!response.ok) {
       const detail = await response.text();
       console.error("[analyst] Anthropic API " + response.status + ": " + detail.slice(0, 500));
-      return res.status(502).json({ error: "Analyst unavailable" });
+      // Anthropic's error type (authentication_error, not_found_error,
+      // invalid_request_error…) says whether it's the key, the model or billing.
+      let upstream = "";
+      try { upstream = JSON.parse(detail).error?.type || ""; } catch { /* not JSON */ }
+      return res.status(502).json({ error: "Analyst unavailable", status: response.status, upstream });
     }
 
     const data = await response.json();
