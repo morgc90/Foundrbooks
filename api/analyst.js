@@ -105,6 +105,15 @@ Tone: confident, candid, brief. Under 300 words.`,
   },
 };
 
+// Dec 2026: the Vercel env var held a pasted curl example rather than the bare
+// key, so fetch threw on the multi-line header. Pull the key out defensively.
+// Still worth setting ANTHROPIC_API_KEY to just the key in Vercel.
+function anthropicKey() {
+  const raw = process.env.ANTHROPIC_API_KEY || "";
+  const m = raw.match(/sk-ant-[A-Za-z0-9_-]+/);
+  return m ? m[0] : raw.trim();
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
@@ -154,9 +163,7 @@ export default async function handler(req, res) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        // trim(): a key pasted into Vercel with a trailing newline or space makes
-        // fetch throw "invalid header value" before the request is even sent.
-        "x-api-key": process.env.ANTHROPIC_API_KEY.trim(),
+        "x-api-key": anthropicKey(),
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
@@ -183,11 +190,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ reply });
   } catch (error) {
     console.error("[analyst] request failed:", error && error.message);
-    // The error class (e.g. TypeError) is safe to expose and makes the failure
-    // diagnosable from the browser without opening the Vercel logs.
-    const why = String((error && error.cause && (error.cause.code || error.cause.message)) || (error && error.message) || "")
-      .replace(/sk-ant-[\w-]+/g, "[key]")
-      .slice(0, 160);
-    return res.status(500).json({ error: "Server error", code: (error && error.name) || "unknown", why });
+    // The error class (e.g. TypeError) is safe to expose and hints at the cause.
+    return res.status(500).json({ error: "Server error", code: (error && error.name) || "unknown" });
   }
 }
