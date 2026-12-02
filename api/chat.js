@@ -196,6 +196,13 @@ function tooMany(ip) {
 // Dec 2026: the Vercel env var held a pasted curl example rather than the bare
 // key, so fetch threw on the multi-line header. Pull the key out defensively.
 // Still worth setting ANTHROPIC_API_KEY to just the key in Vercel.
+// Models retire. Try the configured one first, then current fallbacks, so a
+// stale ANTHROPIC_MODEL (or default) degrades instead of breaking the site.
+const FALLBACK_MODELS = ["claude-sonnet-5-5", "claude-haiku-5-5"];
+function modelsToTry(configured) {
+  return [...new Set([configured, ...FALLBACK_MODELS].filter(Boolean))];
+}
+
 function anthropicKey() {
   const raw = process.env.ANTHROPIC_API_KEY || "";
   const m = raw.match(/sk-ant-[A-Za-z0-9_-]+/);
@@ -252,27 +259,31 @@ More about the accountant behind FoundrBooks: foundrbooks.com/about
 Guides: /saas-accounting, /rd-tax-credits, /vat-digital-services, /ireland-vs-uk-company. There is an interactive incorporation tool at /ireland-or-uk. Link to whichever answers the question more fully.`;
 
   try {
-    const response = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": anthropicKey(),
-        "anthropic-version": "2023-06-01",
-      },
-      body: JSON.stringify({
-        model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5",
-        max_tokens: 1000,
-        // The system prompt is ~2,700 tokens and identical on every request, so
-        // it dominates per-call cost. Marking it cacheable means it is charged
-        // at the cheaper cached rate on repeat calls instead of in full each time.
-        system: [
-          { type: "text", text: systemPrompt, cache_control: { type: "ephemeral" } },
-        ],
-        // Only resend the recent turns. Long conversations otherwise grow the
-        // input linearly and the older exchanges rarely change the answer.
-        messages: messages.slice(-TURNS),
-      }),
-    });
+    let response;
+    for (const model of modelsToTry(process.env.ANTHROPIC_MODEL)) {
+      response = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": anthropicKey(),
+          "anthropic-version": "2023-06-01",
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: 1000,
+          // The system prompt is ~2,700 tokens and identical on every request, so
+          // it dominates per-call cost. Marking it cacheable means it is charged
+          // at the cheaper cached rate on repeat calls instead of in full each time.
+          system: [
+            { type: "text", text: systemPrompt, cache_control: { type: "ephemeral" } },
+          ],
+          // Only resend the recent turns. Long conversations otherwise grow the
+          // input linearly and the older exchanges rarely change the answer.
+          messages: messages.slice(-TURNS),
+        }),
+      });
+      if (response.status !== 404) break;
+    }
 
     if (!response.ok) {
       // Surface the real reason in the Vercel logs. The previous version read

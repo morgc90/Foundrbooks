@@ -108,6 +108,13 @@ Tone: confident, candid, brief. Under 300 words.`,
 // Dec 2026: the Vercel env var held a pasted curl example rather than the bare
 // key, so fetch threw on the multi-line header. Pull the key out defensively.
 // Still worth setting ANTHROPIC_API_KEY to just the key in Vercel.
+// Models retire. Try the configured one first, then current fallbacks, so a
+// stale ANTHROPIC_MODEL (or default) degrades instead of breaking the site.
+const FALLBACK_MODELS = ["claude-sonnet-5-5", "claude-haiku-5-5"];
+function modelsToTry(configured) {
+  return [...new Set([configured, ...FALLBACK_MODELS].filter(Boolean))];
+}
+
 function anthropicKey() {
   const raw = process.env.ANTHROPIC_API_KEY || "";
   const m = raw.match(/sk-ant-[A-Za-z0-9_-]+/);
@@ -159,25 +166,29 @@ export default async function handler(req, res) {
   if (!userTurns.length) return res.status(400).json({ error: "Missing question" });
 
   try {
-    const response = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": anthropicKey(),
-        "anthropic-version": "2023-06-01",
-      },
-      body: JSON.stringify({
-        model: process.env.ANALYST_MODEL || process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5",
-        max_tokens: spec.maxTokens,
-        // The rules block is identical on every call, so it is cached; the
-        // brief changes whenever the founder moves a slider, so it isn't.
-        system: [
-          { type: "text", text: BASE, cache_control: { type: "ephemeral" } },
-          { type: "text", text: `${spec.task}\n\nTHE BRIEF (JSON):\n${brief}` },
-        ],
-        messages: userTurns,
-      }),
-    });
+    let response;
+    for (const model of modelsToTry(process.env.ANALYST_MODEL || process.env.ANTHROPIC_MODEL)) {
+      response = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": anthropicKey(),
+          "anthropic-version": "2023-06-01",
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: spec.maxTokens,
+          // The rules block is identical on every call, so it is cached; the
+          // brief changes whenever the founder moves a slider, so it isn't.
+          system: [
+            { type: "text", text: BASE, cache_control: { type: "ephemeral" } },
+            { type: "text", text: `${spec.task}\n\nTHE BRIEF (JSON):\n${brief}` },
+          ],
+          messages: userTurns,
+        }),
+      });
+      if (response.status !== 404) break;
+    }
 
     if (!response.ok) {
       const detail = await response.text();
