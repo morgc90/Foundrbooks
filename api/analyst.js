@@ -185,6 +185,9 @@ export default async function handler(req, res) {
     console.error("[analyst] request failed:", error && error.message);
     // The error class (e.g. TypeError) is safe to expose and makes the failure
     // diagnosable from the browser without opening the Vercel logs.
-    return res.status(500).json({ error: "Server error", code: (error && (error.cause?.code || error.name)) || "unknown" });
+    const why = String((error && error.cause && (error.cause.code || error.cause.message)) || (error && error.message) || "")
+      .replace(/sk-ant-[\w-]+/g, "[key]")
+      .slice(0, 160);
+    return res.status(500).json({ error: "Server error", code: (error && error.name) || "unknown", why });
   }
 }
