@@ -10,6 +10,9 @@
 // endpoint, and the model is told not to compute anything that isn't already
 // in the brief. Self-contained on purpose, like api/chat.js.
 
+// Board packs can take 30–60s to write.
+export const config = { maxDuration: 60 };
+
 const HARD_LIMIT = Number(process.env.ANALYST_HARD_LIMIT || 40);
 const WINDOW_MS = 24 * 60 * 60 * 1000;
 const TURNS = 10;
@@ -51,11 +54,11 @@ STYLE
 
 const MODES = {
   chat: {
-    maxTokens: 900,
+    maxTokens: 3000,
     task: `TASK: answer the founder's question about their numbers. Lead with the answer in one or two sentences, then the figures that support it, then one recommendation if useful. Under 180 words unless the question needs more. Use short bullet lists where they help. Markdown is fine (bold, bullets, small tables).`,
   },
   board_pack: {
-    maxTokens: 2600,
+    maxTokens: 10000,
     task: `TASK: write the narrative for this month's board pack, in Markdown, using exactly these sections:
 
 # {Company} — Board pack, {month}
@@ -77,7 +80,7 @@ One short paragraph: prepared from bank transactions (cash basis), unaudited, ca
 Keep it tight — a board member should read it in three minutes.`,
   },
   investor_update: {
-    maxTokens: 1400,
+    maxTokens: 5000,
     task: `TASK: draft this month's investor update email from the founder, in Markdown. Format:
 
 **Subject:** {Company} — {month} update
@@ -201,7 +204,12 @@ export default async function handler(req, res) {
     }
 
     const data = await response.json();
-    const reply = data.content?.map((b) => b.text || "").join("") || "No response.";
+    const reply = (data.content || []).filter((b) => b.type === "text").map((b) => b.text).join("").trim();
+    if (!reply) {
+      console.error("[analyst] empty reply, stop_reason=" + data.stop_reason);
+      return res.status(502).json({ error: "Empty reply", stop: data.stop_reason || "" });
+    }
+    if (data.stop_reason === "max_tokens") console.warn("[analyst] reply hit max_tokens");
     return res.status(200).json({ reply });
   } catch (error) {
     console.error("[analyst] request failed:", error && error.message);
