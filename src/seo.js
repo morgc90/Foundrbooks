@@ -526,6 +526,14 @@ export const ROUTES = {
     priority: "0.5",
   },
 
+  // Beta: kept out of the index until it has had real-world use.
+  "/analyst": {
+    title: "AI Finance Analyst for Founders — Burn, Runway & Board Packs | FoundrBooks",
+    description:
+      "Upload a bank export and get burn, runway and a cash forecast in seconds. Ask questions in plain English and draft your board pack and investor update. Built by a chartered accountant.",
+    noindex: true,
+  },
+
   "/success": {
     title: "Subscription confirmed | FoundrBooks",
     description: "Your FoundrBooks subscription is confirmed.",
