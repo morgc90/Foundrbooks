@@ -24,6 +24,7 @@ export default function Nav({ home = false }) {
         <Link to="/saas-accounting" className="nav-link">SaaS accounting</Link>
         <Link to="/frs-102-section-23" className="nav-link">FRS 102 changes</Link>
         <a href={href("pricing")} className="nav-link">Pricing</a>
+        <Link to="/analyst" className="nav-link">AI Analyst</Link>
         <Link to="/ireland-or-uk" className="nav-link nav-link-secondary">Ireland or UK?</Link>
         <Link to="/about" className="nav-link">About</Link>
         <Link to="/shop" className="nav-link nav-link-shop">Shop</Link>
