@@ -1,102 +1,70 @@
-# FoundrBooks — update 2: three new guide pages, WhatsApp, UK & Ireland only
+# FoundrBooks — update: AI Analyst (beta) at /analyst
 
-Upload these files to the repo the same way as last time (GitHub → Add file →
-Upload files → drag the *contents* of this folder in). No new npm packages this
-round. Built and verified with `CI=true npm run build`.
+Upload these files the usual way (GitHub → Add file → Upload files → drag the
+*contents* of this folder in, keeping the folder structure). No new npm
+packages. Built and verified with `CI=true npm run build`.
 
----
+## Look and feel (v2)
 
-## What's new
+Restyled to match the homepage: a big display hero with an ink "drop your CSV"
+card (lime offset shadow, drag-and-drop), then a dark **runway cockpit**:
 
-### Three new indexable pages
+- KPI strip, a glowing lime forecast line with a **range of outcomes** band
+  (growth ±3 pts), a TODAY marker, a red **CASH OUT** marker, and a **hover
+  scrubber** that reads cash for any month (drag on mobile).
+- **Future checkpoints** at +6/12/18/24 months, and a **runway ring** that
+  turns lime / amber / red.
+- What-if **sliders and one-tap presets** (Hire 2 engineers, Raise €1.5m,
+  Cut costs 15%, Growth stalls) instead of number boxes. Everything animates
+  as you drag.
+- Chat styled like the homepage AI panel, report agents as lift-on-hover
+  cards, and the drafted pack on a clean "paper" sheet with Copy / Save PDF.
 
-| Route | Words | Targets |
-|---|---|---|
-| `/rd-tax-credits` | 1,214 | R&D tax credits Ireland/UK, merged RDEC, ERIS, software claims |
-| `/vat-digital-services` | 1,426 | VAT OSS, reverse charge, €10,000 threshold, place of supply |
-| `/ireland-vs-uk-company` | 1,388 | incorporation comparison, Section 486C, EEA director rule |
+## What it is
 
-Your site now has **five indexable pages totalling roughly 6,500 words** of real
-HTML, up from one page with zero. Each has its own title, description,
-canonical, `Service` schema and `FAQPage` schema, and each is prerendered.
+A Rogo-style AI finance analyst for founders, at **foundrbooks.com/analyst**:
 
-They cross-link to each other and to `/saas-accounting` through a "Related
-guides" block, and all four appear in the site-wide footer. Internal linking
-matters — an orphaned page ranks poorly however good it is.
+1. **Your numbers.** Upload a bank CSV (AIB, BOI, Revolut, Wise, Starling,
+   Monzo, Xero exports), or try the built-in demo company. Transactions are
+   auto-categorised, and the founder can fix the biggest ones. Cash in bank
+   is read from the file's running balance where there is one.
+2. **KPIs.** Cash, 3-month net burn, runway, last month's revenue, typical
+   monthly growth (median of the last 6 months, so annual upfront deals
+   don't distort it), and burn multiple.
+3. **Runway & forecast.** 24-month cash chart with a what-if panel covering
+   new hires (fully loaded with employer PRSI 11.4% / UK NIC 15%), salary,
+   start month, growth, cost changes, and a raise and when it lands.
+4. **Ask the Analyst.** Plain-English chat about their numbers.
+5. **Draft it for me.** Monthly board pack and investor update email, with
+   Copy and Print / Save as PDF.
 
-### WhatsApp instead of the phone number
+## How it's built (and why)
 
-- A floating **Chat on WhatsApp** button on every page (full pill on desktop, circular on mobile).
-- WhatsApp buttons in each page header and call-to-action block.
-- **The number is no longer displayed anywhere on the site.** It only exists inside the `wa.me` link, so visitors start a chat instead of seeing a number to dial.
-- Removed from the footer, from the `noscript` fallback, from the JSON-LD `telephone` field, and from the AI assistant's system prompt.
+- `src/analyst/finance.js` does **all the arithmetic** in the browser. The AI
+  never calculates. It gets a JSON brief of the computed figures and writes
+  the commentary. That keeps runway numbers right in front of investors.
+- **Privacy:** raw transactions never leave the browser. Only monthly totals
+  and the 12 largest recent payments go to `/api/analyst`. Nothing is stored.
+- `api/analyst.js` is one self-contained endpoint with three modes (chat /
+  board_pack / investor_update) and the same pattern as `api/chat.js`:
+  cached system prompt, a per-IP daily limit (`ANALYST_HARD_LIMIT`, default
+  40), and logged API errors.
+- It uses your existing `ANTHROPIC_API_KEY`. Set `ANALYST_MODEL` to use a
+  different model from the site chat.
 
-One caveat worth knowing: a `wa.me` link necessarily contains the number in the
-URL, so anyone who inspects the link can read it. That's inherent to WhatsApp —
-there's no version of this that hides it completely. It's just no longer
-*presented* anywhere.
+## Files
 
-### UK & Ireland only
+New: `api/analyst.js`, `src/pages/Analyst.jsx`, `src/analyst/finance.js`,
+`src/analyst/demoData.js`, `src/analyst/FutureChart.jsx`,
+`src/analyst/Markdown.jsx`, `src/analyst/analyst.css`
 
-Every reference to Spain is gone: the hero trust row, the footer strip, the
-`noscript` text, and the AI assistant's system prompt (which had been telling
-people the practice was "based in Ireland and Spain" and giving out the number).
+Changed: `src/App.jsx` (route), `src/seo.js` (/analyst, **noindex** while in
+beta), `src/components/Nav.jsx` ("AI Analyst" link)
 
-### Your Chartered Accountants Ireland listing
+## Review before relying on it
 
-Added as a verification link in the hero and the footer — *"Morgan Cashin —
-verify with Chartered Accountants Ireland ↗"* — and as `sameAs`, `memberOf` and
-`founder` in the organisation schema, which is exactly what those fields are for.
-Naming a real, independently verifiable person is the single biggest trust signal
-an accounting site can carry.
-
-One thing to check: the directory URL you sent is a search-results link with
-query parameters. Those can break if the site changes its search. If Chartered
-Accountants Ireland gives you a stable profile URL, send it over and I'll swap it
-in — the link lives in one place, `CREDENTIAL.directoryUrl` in `src/data.js`.
-
-### The AI assistant now knows the current figures
-
-`api/chat.js` previously had no tax figures in its system prompt, so it answered
-from the model's training data — which is how you end up with a bot quoting the
-old 25% R&D credit on your own website. It now carries the verified August 2026
-numbers and is instructed to say when it isn't confident rather than guess.
-
----
-
-## Figures used, and where they came from
-
-All verified from primary sources on 18 August 2026:
-
-| Figure | Source |
-|---|---|
-| Ireland CT 12.5% trading / 25% non-trading | revenue.ie |
-| Ireland R&D credit 35%, refundable over 3 instalments, threshold €87,500 | revenue.ie, citizensinformation.ie (Budget 2026) |
-| Ireland VAT thresholds €85,000 goods / €42,500 services | revenue.ie |
-| Section 486C: nil CT at ≤€40,000, marginal to €60,000, 5-year period, PRSI cap €5,000 per person / €40,000 overall | revenue.ie Tax and Duty Manual 15-03-03 |
-| EEA director requirement, €25,000 bond, Section 140 certificate | cro.ie Information Leaflet 17 |
-| UK CT 25% / 19% with marginal relief between £50,000 and £250,000 | gov.uk |
-| UK merged RDEC 20%; ERIS 86% deduction, 14.5% payable credit, 30% intensity | gov.uk |
-| UK VAT threshold £90,000 rolling 12 months | gov.uk |
-| EU B2C €10,000 threshold, OSS, non-Union OSS, location evidence | revenue.ie, gov.uk |
-
-Each page carries a dated disclaimer noting the figures were correct as of
-August 2026 and that the page is general information rather than advice. Worth
-diarising a review after each Budget.
-
----
-
-## After deploying
-
-1. **Resubmit the sitemap** — it now lists five URLs instead of two.
-2. **Request indexing** for each new page in Search Console.
-3. **Test the AI chat and WhatsApp button** on the live site.
-
----
-
-## Still outstanding
-
-- **`cashinify@gmail.com`.** Now the only contact address shown on the site, which makes it more prominent than before, not less. `hello@foundrbooks.com` would carry considerably more weight on a chartered practice's site.
-- **Google Business Profile.** Still the highest-ROI thing not yet done, if you have a business address to verify.
-- **No privacy policy or terms**, and no registered company details in the footer.
-- **An About page.** You're now named on the site, which is a real improvement — a page with your background, when you qualified, and who you work with would build on it.
+- Employer PRSI 11.4% (from 1 Oct 2026) and UK NIC 15% are in
+  `EMPLOYER_ON_COST` in finance.js. Re-check them after each Budget.
+- To make it public, remove `noindex: true` from `/analyst` in seo.js.
+- Next steps: Xero / Stripe / Open Banking connections instead of CSV, and
+  gating behind the Growth/Scale plans.
