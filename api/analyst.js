@@ -154,7 +154,9 @@ export default async function handler(req, res) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-api-key": process.env.ANTHROPIC_API_KEY,
+        // trim(): a key pasted into Vercel with a trailing newline or space makes
+        // fetch throw "invalid header value" before the request is even sent.
+        "x-api-key": process.env.ANTHROPIC_API_KEY.trim(),
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
@@ -181,6 +183,8 @@ export default async function handler(req, res) {
     return res.status(200).json({ reply });
   } catch (error) {
     console.error("[analyst] request failed:", error && error.message);
-    return res.status(500).json({ error: "Server error" });
+    // The error class (e.g. TypeError) is safe to expose and makes the failure
+    // diagnosable from the browser without opening the Vercel logs.
+    return res.status(500).json({ error: "Server error", code: (error && (error.cause?.code || error.name)) || "unknown" });
   }
 }
