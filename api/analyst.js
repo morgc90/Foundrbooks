@@ -108,9 +108,6 @@ Tone: confident, candid, brief. Under 300 words.`,
   },
 };
 
-// Dec 2026: the Vercel env var held a pasted curl example rather than the bare
-// key, so fetch threw on the multi-line header. Pull the key out defensively.
-// Still worth setting ANTHROPIC_API_KEY to just the key in Vercel.
 // Models retire. Try the configured one first, then current fallbacks, so a
 // stale ANTHROPIC_MODEL (or default) degrades instead of breaking the site.
 const FALLBACK_MODELS = ["claude-sonnet-5-5", "claude-haiku-5-5"];
@@ -118,6 +115,7 @@ function modelsToTry(configured) {
   return [...new Set([configured, ...FALLBACK_MODELS].filter(Boolean))];
 }
 
+// Accept the key even if the setting has stray text or line breaks around it.
 function anthropicKey() {
   const raw = process.env.ANTHROPIC_API_KEY || "";
   const m = raw.match(/sk-ant-[A-Za-z0-9_-]+/);

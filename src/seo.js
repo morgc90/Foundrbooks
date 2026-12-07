@@ -534,6 +534,14 @@ export const ROUTES = {
     noindex: true,
   },
 
+  // Beta, as above.
+  "/invoices": {
+    title: "Supplier Invoice Checker: Duplicates, VAT & Changed Bank Details | FoundrBooks",
+    description:
+      "Drop in a supplier invoice. AI reads it and code checks the sums, VAT, bank details and duplicates before you pay. Built by a chartered accountant.",
+    noindex: true,
+  },
+
   "/success": {
     title: "Subscription confirmed | FoundrBooks",
     description: "Your FoundrBooks subscription is confirmed.",

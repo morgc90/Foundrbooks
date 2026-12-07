@@ -42,6 +42,8 @@ export default function Footer() {
             <a href="/#services">Startup accounting</a>
             <a href="/#pricing">Pricing</a>
             <a href="/#ai">AI tax assistant</a>
+            <Link to="/analyst">AI Analyst</Link>
+            <Link to="/invoices">Invoice checker</Link>
             <Link to="/shop">Merch shop</Link>
           </div>
           <div className="footer-col">

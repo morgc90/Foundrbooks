@@ -11,6 +11,7 @@ import IrelandOrUk from "./pages/IrelandOrUk";
 import Frs102Section23 from "./pages/Frs102Section23";
 import Shop from "./pages/Shop";
 import Analyst from "./pages/Analyst";
+import Invoices from "./pages/Invoices";
 import Article from "./pages/Article";
 import { ARTICLE_PATHS } from "./articles";
 import Success from "./pages/Success";
@@ -36,6 +37,7 @@ export default function App() {
         ))}
         <Route path="/shop" element={<Shop />} />
         <Route path="/analyst" element={<Analyst />} />
+        <Route path="/invoices" element={<Invoices />} />
         <Route path="/success" element={<Success />} />
         <Route path="/404" element={<NotFound />} />
         <Route path="*" element={<NotFound />} />
