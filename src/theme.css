@@ -43,6 +43,18 @@ h1 em { color: var(--ink); font-style: normal; background: var(--lime); padding:
 .nav-link-shop::after { content: 'NEW'; font-size: 10px; font-weight: 700; background: var(--lime); color: var(--ink); border: 1.5px solid var(--ink); border-radius: 999px; padding: 1px 6px; }
 .nav-cta { background: var(--ink); color: var(--paper); padding: 12px 20px; font-size: 15px; font-weight: 600; border-radius: 999px; }
 .nav-cta:hover { background: var(--ink-3); }
+.nav { z-index: 20; }
+.nav-narrow { display: none; }
+.nav-menu { position: relative; }
+.nav-toggle { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 0; border: 0; background: none; color: var(--ink); font: 500 15px/1.2 'Inter', system-ui, sans-serif; cursor: pointer; }
+.nav-toggle:hover { color: var(--muted); }
+.nav-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.nav-panel { position: absolute; top: calc(100% + 26px); left: -20px; display: grid; grid-template-columns: 190px 260px; gap: 12px; padding: 18px; background: var(--card); border: 2px solid var(--ink); border-radius: var(--r); box-shadow: 8px 8px 0 var(--lime); }
+.nav-panel[hidden], .nav-group-more { display: none; }
+.nav-group-title { padding: 0 12px 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.nav-item { display: block; padding: 9px 12px; border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.nav-item:hover, .nav-item:focus-visible { background: var(--paper); }
+.nav-item small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--muted); }
 
 /* ---- Buttons ---- */
 .btn-primary, .btn-primary-blue { background: var(--ink); color: var(--paper); border: 2px solid var(--ink); border-radius: 999px; padding: 16px 26px; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
@@ -216,8 +228,22 @@ a.h-cred:hover { border-color: var(--lime); color: var(--lime); }
   .h-section { padding-top: 80px; }
   .h-card { transform: none; box-shadow: 6px 6px 0 var(--lime); }
   .h-reviews { padding: 24px; }
-  .nav-links .nav-link { display: none; }
-  .nav-links .nav-link-shop { display: inline-flex; }
+}
+@media (max-width: 760px) {
+  .nav { flex-wrap: nowrap; padding: 12px 16px; }
+  .nav .logo { font-size: 19px; gap: 8px; }
+  .nav-links { gap: 14px; flex-wrap: nowrap; }
+  .nav-links .nav-link, .nav-wide { display: none; }
+  .nav-narrow { display: inline; }
+  .nav-toggle { min-height: 44px; }
+  .nav-cta { padding: 11px 15px; font-size: 14px; white-space: nowrap; }
+  .nav-menu { position: static; }
+  .nav-panel { top: calc(100% + 8px); left: 12px; right: 12px; grid-template-columns: 1fr; max-height: calc(100vh - 100px); overflow-y: auto; box-shadow: 6px 6px 0 var(--lime); }
+  .nav-group-more { display: block; }
+  .nav-item { padding: 11px 12px; }
+}
+@media (max-width: 374px) {
+  .nav .logo-mark { display: none; }
 }
 
 /* ================================================================
@@ -283,7 +309,7 @@ a.h-cred:hover { border-color: var(--lime); color: var(--lime); }
 /* ================================================================
    GUIDE / INTERIOR PAGES — restyle of the shared classes
    ================================================================ */
-.page-head { background: var(--paper); border-bottom: 2px solid var(--ink); }
+.page-head { background: var(--paper); border-bottom: 2px solid var(--ink); overflow: visible; }
 .page-head::after { display: none; }
 .page-head-inner { max-width: 1000px; padding: 72px 24px 72px; }
 .page-head-inner h1 { font-size: clamp(40px, 6vw, 76px); line-height: 1; letter-spacing: -0.045em; margin-bottom: 22px; }
