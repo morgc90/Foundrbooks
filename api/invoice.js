@@ -61,13 +61,11 @@ const FIELDS = {
   net: text,
   vat: text,
   total: { type: "string", description: "Invoice total including VAT" },
-  lines: { type: "array", items: { type: "object", properties: LINE, required: Object.keys(LINE) } },
+  lines: { type: "array", items: { type: "object", properties: LINE, required: Object.keys(LINE), additionalProperties: false } },
 };
-const TOOL = {
-  name: "record_invoice",
-  description: "Record the fields printed on the invoice.",
-  input_schema: { type: "object", properties: FIELDS, required: Object.keys(FIELDS) },
-};
+// Structured output: the reply is JSON in exactly this shape. Forcing a tool call
+// would do the same job, but current models reject it with a 400.
+const SCHEMA = { type: "object", properties: FIELDS, required: Object.keys(FIELDS), additionalProperties: false };
 
 // Models retire. Try the configured one first, then current fallbacks, so a
 // stale setting degrades instead of breaking the page.
@@ -111,10 +109,10 @@ export default async function handler(req, res) {
         },
         body: JSON.stringify({
           model,
-          max_tokens: 4000,
+          // Leaves room for the model's thinking as well as the JSON.
+          max_tokens: 10000,
           system: SYSTEM,
-          tools: [TOOL],
-          tool_choice: { type: "tool", name: TOOL.name },
+          output_config: { format: { type: "json_schema", schema: SCHEMA } },
           messages: [{ role: "user", content: `Record this invoice.\n\n<invoice>\n${page}\n</invoice>` }],
         }),
       });
@@ -125,12 +123,19 @@ export default async function handler(req, res) {
       // Log the error type only: the full body can echo parts of the invoice.
       const detail = await response.json().catch(() => ({}));
       console.error("[invoice] Anthropic API " + response.status + ": " + (detail.error?.type || "unknown"));
-      return res.status(502).json({ error: "The reader is unavailable. Try again in a moment." });
+      return res.status(502).json({
+        error: "The reader is unavailable. Try again in a moment.",
+        status: response.status,
+        upstream: detail.error?.type || "",
+      });
     }
 
     const data = await response.json();
-    const fields = (data.content || []).find((b) => b.type === "tool_use")?.input;
-    if (!fields || data.stop_reason === "max_tokens") {
+    const reply = (data.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
+    let fields = null;
+    try { fields = JSON.parse(reply); } catch { /* cut off or refused: handled below */ }
+    if (!fields || data.stop_reason !== "end_turn") {
+      console.error("[invoice] unusable reply, stop_reason=" + data.stop_reason);
       return res.status(502).json({ error: "That invoice couldn't be read in full." });
     }
     if (fields.isInvoice === false) return res.status(422).json({ error: "That doesn't look like a supplier invoice." });
