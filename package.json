@@ -1,8 +1,9 @@
 {
   "name": "foundrbooks",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "dependencies": {
+    "pdfjs-dist": "^4.10.38",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-router-dom": "^6.30.6",
@@ -12,14 +13,24 @@
     "esbuild": "^0.28.2"
   },
   "scripts": {
+    "prestart": "node scripts/copy-pdfjs.mjs",
     "start": "react-scripts start",
+    "prebuild": "node scripts/copy-pdfjs.mjs",
     "build": "react-scripts build",
     "postbuild": "node scripts/prerender.mjs",
     "prerender": "node scripts/prerender.mjs",
     "test": "react-scripts test"
   },
   "browserslist": {
-    "production": [">0.2%", "not dead", "not op_mini all"],
-    "development": ["last 1 chrome version", "last 1 firefox version", "last 1 safari version"]
+    "production": [
+      ">0.2%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 1 chrome version",
+      "last 1 firefox version",
+      "last 1 safari version"
+    ]
   }
 }
