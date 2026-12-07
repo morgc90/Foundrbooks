@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import Nav from "../components/Nav";
 import Footer from "../components/Footer";
 import { mailto } from "../data";
@@ -429,7 +430,8 @@ export default function Analyst() {
                 <em>Generate →</em>
               </button>
               <p className="an-fine">
-                Want a chartered accountant to check it before it goes out? <a href={mailto("Board pack review")}>Book a call</a>.
+                Want a chartered accountant to check it before it goes out? <a href={mailto("Board pack review")}>Book a call</a>. Paying
+                suppliers too? Try the <Link to="/invoices">invoice checker</Link>.
               </p>
             </div>
           </section>
